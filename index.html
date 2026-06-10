@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Palette Drop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --border: rgba(255,255,255,0.08);
+      --text: #f0f0f0;
+      --muted: rgba(255,255,255,0.4);
+      --radius: 16px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      gap: 3rem;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    header p {
+      margin-top: 0.6rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    #palette {
+      display: flex;
+      width: min(900px, 100%);
+      height: clamp(260px, 38vw, 420px);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .swatch {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 1.1rem 0.9rem;
+      cursor: pointer;
+      position: relative;
+      transition: flex 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+
+    .swatch:hover { flex: 1.7; }
+
+    .swatch-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .swatch:hover .swatch-info { opacity: 1; transform: translateY(0); }
+
+    .swatch-hex {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      color: rgba(255,255,255,0.85);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+
+    .swatch-name {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.55);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+
+    .copy-hint {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      border-radius: 20px;
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .swatch:hover .copy-hint {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .swatch.copied .copy-hint {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .swatch.copied .copy-hint::after { content: " ✓"; }
+
+    #generate-btn {
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      padding: 0.85rem 2.2rem;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: -0.01em;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #generate-btn:hover { opacity: 0.88; }
+    #generate-btn:active { transform: scale(0.97); }
+
+    #generate-btn svg {
+      width: 18px;
+      height: 18px;
+      transition: transform 0.5s ease;
+    }
+
+    #generate-btn.spinning svg { transform: rotate(360deg); }
+
+    .strip {
+      display: flex;
+      width: min(900px, 100%);
+      gap: 10px;
+    }
+
+    .strip-color {
+      flex: 1;
+      height: 8px;
+      border-radius: 4px;
+      transition: background 0.4s ease;
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .palette-enter .swatch {
+      animation: fadeIn 0.4s ease both;
+    }
+
+    .palette-enter .swatch:nth-child(1) { animation-delay: 0ms; }
+    .palette-enter .swatch:nth-child(2) { animation-delay: 40ms; }
+    .palette-enter .swatch:nth-child(3) { animation-delay: 80ms; }
+    .palette-enter .swatch:nth-child(4) { animation-delay: 120ms; }
+    .palette-enter .swatch:nth-child(5) { animation-delay: 160ms; }
+
+    @media (max-width: 600px) {
+      #palette { flex-direction: column; height: auto; min-height: 340px; }
+      .swatch { height: 68px; flex: 1; }
+      .swatch:hover { flex: 1.4; }
+      .swatch-info { opacity: 1; transform: none; }
+      .copy-hint { display: none; }
+    }
+
+    #gate {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1rem;
+    }
+
+    #gate.hidden { display: none; }
+
+    .gate-box {
+      width: min(360px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.2rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+    }
+
+    .gate-box h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .gate-box p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: -0.8rem;
+    }
+
+    .gate-box input[type="password"] {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      padding: 0.75rem 1rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .gate-box input[type="password"]:focus {
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    .gate-box input[type="password"].shake {
+      animation: shake 0.35s ease;
+      border-color: rgba(255,100,100,0.6);
+    }
+
+    .gate-box button {
+      width: 100%;
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.75rem;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .gate-box button:hover { opacity: 0.88; }
+    .gate-box button:active { transform: scale(0.98); }
+
+    .gate-error {
+      font-size: 0.82rem;
+      color: rgba(255,110,110,0.9);
+      min-height: 1rem;
+      margin-top: -0.8rem;
+      transition: opacity 0.2s ease;
+    }
+
+    .gate-error.invisible { opacity: 0; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-6px); }
+      40%       { transform: translateX(6px); }
+      60%       { transform: translateX(-4px); }
+      80%       { transform: translateX(4px); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="gate">
+    <div class="gate-box">
+      <div>
+        <h2>Enter password</h2>
+        <p>This page is password protected.</p>
+      </div>
+      <input type="password" id="gate-input" placeholder="Password" autocomplete="current-password" />
+      <span class="gate-error invisible" id="gate-error">Incorrect password — try again.</span>
+      <button onclick="checkPassword()">Continue</button>
+    </div>
+  </div>
+
+  <header>
+    <h1>Palette Drop</h1>
+    <p>Click a color to copy its hex code.</p>
+  </header>
+
+  <div id="palette"></div>
+
+  <div class="strip" id="strip"></div>
+
+  <button id="generate-btn" onclick="generate()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+    </svg>
+    New palette
+  </button>
+
+  <footer>hover to inspect &nbsp;·&nbsp; click to copy</footer>
+
+  <script>
+    const colorNames = {
+      red: [[340,360],[0,10]], orange: [[11,40]], yellow: [[41,65]],
+      lime: [[66,85]], green: [[86,150]], teal: [[151,185]], cyan: [[186,200]],
+      sky: [[201,225]], blue: [[226,255]], indigo: [[256,275]], violet: [[276,295]],
+      purple: [[296,325]], pink: [[326,339]]
+    };
+
+    function hslToHex(h, s, l) {
+      s /= 100; l /= 100;
+      const k = n => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      return '#' + [f(0),f(8),f(4)].map(x =>
+        Math.round(x * 255).toString(16).padStart(2,'0')
+      ).join('');
+    }
+
+    function getColorName(h, s, l) {
+      if (s < 12) return l < 25 ? 'charcoal' : l < 55 ? 'gray' : 'white';
+      for (const [name, ranges] of Object.entries(colorNames)) {
+        for (const [lo, hi] of ranges) {
+          if (h >= lo && h <= hi) {
+            if (l < 30) return 'dark ' + name;
+            if (l > 75) return 'light ' + name;
+            return name;
+          }
+        }
+      }
+      return 'hue';
+    }
+
+    const schemes = [
+      () => {
+        const base = Math.random() * 360;
+        return [0,30,60,180,210].map(o => [(base+o)%360, 55+Math.random()*25, 45+Math.random()*20]);
+      },
+      () => {
+        const base = Math.random() * 360;
+        return [0,72,144,216,288].map(o => [(base+o)%360, 60+Math.random()*20, 40+Math.random()*25]);
+      },
+      () => {
+        const base = Math.random() * 360;
+        const comp = (base+180)%360;
+        const pairs = [[base,55,50],[base,40,30],[comp,60,55],[comp,45,35],[base,30,70]];
+        return pairs.map(([h,s,l]) => [h, s+Math.random()*10, l+Math.random()*10]);
+      },
+      () => {
+        const base = Math.random() * 360;
+        return Array.from({length:5},(_,i) => [base, 50+i*8, 30+i*10]);
+      }
+    ];
+
+    let currentColors = [];
+
+    function generate() {
+      const scheme = schemes[Math.floor(Math.random()*schemes.length)];
+      const hsls = scheme();
+      currentColors = hsls.map(([h,s,l]) => ({
+        hex: hslToHex(h,s,l),
+        name: getColorName(h,s,l)
+      }));
+      render();
+    }
+
+    function render() {
+      const palette = document.getElementById('palette');
+      const strip = document.getElementById('strip');
+      const btn = document.getElementById('generate-btn');
+
+      btn.classList.add('spinning');
+      setTimeout(() => btn.classList.remove('spinning'), 500);
+
+      palette.innerHTML = '';
+      palette.classList.remove('palette-enter');
+      void palette.offsetWidth;
+      palette.classList.add('palette-enter');
+
+      currentColors.forEach(({hex, name}, i) => {
+        const div = document.createElement('div');
+        div.className = 'swatch';
+        div.style.background = hex;
+        div.innerHTML = `
+          <span class="copy-hint">copy</span>
+          <div class="swatch-info">
+            <span class="swatch-hex">${hex.toUpperCase()}</span>
+            <span class="swatch-name">${name}</span>
+          </div>
+        `;
+        div.addEventListener('click', () => copyColor(div, hex));
+        palette.appendChild(div);
+      });
+
+      strip.innerHTML = '';
+      currentColors.forEach(({hex}) => {
+        const d = document.createElement('div');
+        d.className = 'strip-color';
+        d.style.background = hex;
+        strip.appendChild(d);
+      });
+    }
+
+    async function copyColor(el, hex) {
+      try {
+        await navigator.clipboard.writeText(hex.toUpperCase());
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = hex.toUpperCase();
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      const hint = el.querySelector('.copy-hint');
+      hint.textContent = 'copied!';
+      el.classList.add('copied');
+      setTimeout(() => {
+        el.classList.remove('copied');
+        hint.textContent = 'copy';
+      }, 1400);
+    }
+
+    generate();
+
+    const PASS_KEY = 'palette_drop_auth';
+    const CORRECT = 'preview2026';
+
+    function unlock() {
+      try { localStorage.setItem(PASS_KEY, '1'); } catch(e) {}
+      document.getElementById('gate').classList.add('hidden');
+    }
+
+    function checkPassword() {
+      const input = document.getElementById('gate-input');
+      const error = document.getElementById('gate-error');
+      if (input.value.trim() === CORRECT) {
+        unlock();
+      } else {
+        error.classList.remove('invisible');
+        input.classList.remove('shake');
+        void input.offsetWidth;
+        input.classList.add('shake');
+        input.value = '';
+        setTimeout(() => input.classList.remove('shake'), 400);
+        input.focus();
+      }
+    }
+
+    document.getElementById('gate-input').addEventListener('keydown', e => {
+      document.getElementById('gate-error').classList.add('invisible');
+      if (e.key === 'Enter') { e.preventDefault(); checkPassword(); }
+    });
+
+    try {
+      if (localStorage.getItem(PASS_KEY) === '1') unlock();
+      else setTimeout(() => document.getElementById('gate-input').focus(), 50);
+    } catch(e) {
+      setTimeout(() => document.getElementById('gate-input').focus(), 50);
+    }
+  </script>
+</body>
+</html>
